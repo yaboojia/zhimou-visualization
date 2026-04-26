@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>智眸 - 电商销售数据可视化分析系统</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/extension/bmap.min.js"></script>
+<link rel="stylesheet" href="/static/css/style.css">
+{% block extra_head %}{% endblock %}
+</head>
+<body>
+<header class="main-header">
+    <div class="logo">&#xF06E; 智 眸 - 电商销售数据可视化分析系统</div>
+    <nav class="main-nav">
+        <a href="/" class="nav-item active">销售总览</a>
+        <a href="/products" class="nav-item">商品分析</a>
+        <a href="/region" class="nav-item">区域分析</a>
+        <a href="/users" class="nav-item">用户分析</a>
+        <a href="/report" class="nav-item">数据报表</a>
+    </nav>
+</header>
+<main class="main-content">
+{% block content %}{% endblock %}
+</main>
+<footer class="main-footer">
+    <p>浙江经贸职业技术学院 &copy; 2026 &mdash; 基于Python的"智眸"电商销售数据可视化分析系统</p>
+</footer>
+<script src="/static/js/charts.js"></script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

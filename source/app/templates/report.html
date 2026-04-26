@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block content %}
+<h2 style="margin-bottom:20px;">数据报表与导出</h2>
+
+<div class="report-controls">
+    <h3>报表配置</h3>
+    <div class="form-row">
+        <label>报表类型：</label>
+        <select id="report-type">
+            <option value="sales">销售总览报表</option>
+            <option value="products">商品分析报表</option>
+            <option value="region">区域分析报表</option>
+            <option value="users">用户分析报表</option>
+        </select>
+        <label>时间范围：</label>
+        <input type="date" id="start-date" value="2024-01-01">
+        <span>至</span>
+        <input type="date" id="end-date" value="2025-12-31">
+        <button class="btn btn-primary" onclick="generateReport()">生成报表</button>
+        <button class="btn btn-success" onclick="exportExcel()">导出 Excel</button>
+    </div>
+</div>
+
+<div class="report-controls" id="report-summary" style="display:none;">
+    <h3>报表摘要</h3>
+    <div class="kpi-grid" id="summary-cards"></div>
+</div>
+
+<div class="chart-full" id="report-table-container" style="display:none;">
+    <h3>数据明细</h3>
+    <div class="table-preview" id="report-table"></div>
+    <p style="margin-top:12px;color:#999;font-size:12px;" id="record-info"></p>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function generateReport() {
+    const type = document.getElementById('report-type').value;
+    const start = document.getElementById('start-date').value;
+    const end = document.getElementById('end-date').value;
+
+    let url = '';
+    switch(type) {
+        case 'sales': url = '/api/sales/trend?months=24'; break;
+        case 'products': url = '/api/products/rank?top=50&start_date=' + start + '&end_date=' + end; break;
+        case 'region': url = '/api/region/distribution'; break;
+        case 'users': url = '/api/users/rfm'; break;
+    }
+
+    fetch(url).then(r => r.json()).then(res => {
+        if (res.code !== 200) return;
+        const data = res.data;
+        document.getElementById('report-table-container').style.display = 'block';
+
+        let html = '<table><thead><tr>';
+        if (data.length > 0) {
+            Object.keys(data[0]).forEach(k => { html += '<th>' + k + '</th>'; });
+        }
+        html += '</tr></thead><tbody>';
+        data.forEach(row => {
+            html += '<tr>';
+            Object.values(row).forEach(v => { html += '<td>' + (v != null ? v : '-') + '</td>'; });
+            html += '</tr>';
+        });
+        html += '</tbody></table>';
+        document.getElementById('report-table').innerHTML = html;
+        document.getElementById('record-info').textContent = '共 ' + data.length + ' 条记录';
+
+        // Summary
+        document.getElementById('report-summary').style.display = 'block';
+        if (type === 'sales') {
+            const total = data.reduce((s, d) => s + (d.sales||0), 0);
+            const cnt = data.reduce((s, d) => s + (d.orders||0), 0);
+            document.getElementById('summary-cards').innerHTML =
+                '<div class="kpi-card"><div class="label">总销售额</div><div class="value" style="color:#4caf50;">¥' + total.toLocaleString() + '</div></div>' +
+                '<div class="kpi-card"><div class="label">总订单量</div><div class="value" style="color:#1890ff;">' + cnt.toLocaleString() + '</div></div>' +
+                '<div class="kpi-card"><div class="label">月均销售额</div><div class="value" style="color:#faad14;">¥' + Math.round(total/data.length).toLocaleString() + '</div></div>' +
+                '<div class="kpi-card"><div class="label">月均订单量</div><div class="value" style="color:#722ed1;">' + Math.round(cnt/data.length).toLocaleString() + '</div></div>';
+        }
+    });
+}
+
+function exportExcel() {
+    const table = document.querySelector('#report-table table');
+    if (!table) { alert('请先生成报表'); return; }
+    let csv = '\uFEFF';
+    const rows = table.querySelectorAll('tr');
+    rows.forEach(row => {
+        const cells = row.querySelectorAll('th, td');
+        csv += Array.from(cells).map(c => '"' + c.textContent.replace(/"/g, '""') + '"').join(',') + '\n';
+    });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'report_' + new Date().toISOString().slice(0,10) + '.csv';
+    a.click(); URL.revokeObjectURL(url);
+}
+</script>
+{% endblock %}

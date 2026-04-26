@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+<h2 style="margin-bottom:20px;">销售总览仪表盘</h2>
+
+<div class="kpi-grid" id="kpi-container">
+    <div class="kpi-card"><div class="label">今日销售额</div><div class="value" style="color:#4caf50;">--</div><div class="change">加载中...</div></div>
+    <div class="kpi-card"><div class="label">今日订单量</div><div class="value" style="color:#1890ff;">--</div><div class="change">加载中...</div></div>
+    <div class="kpi-card"><div class="label">今日购买用户</div><div class="value" style="color:#faad14;">--</div><div class="change">加载中...</div></div>
+    <div class="kpi-card"><div class="label">客单价</div><div class="value" style="color:#722ed1;">--</div><div class="change">加载中...</div></div>
+</div>
+
+<div class="chart-row">
+    <div class="chart-panel"><h3>近30天销售趋势</h3><div class="chart-box" id="chart-trend"></div></div>
+    <div class="chart-panel"><h3>品类销售占比</h3><div class="chart-box small" id="chart-pie"></div></div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+fetch('/api/sales/dashboard').then(r => r.json()).then(res => {
+    if (res.code !== 200) return;
+    const d = res.data;
+    // KPI cards
+    const kpi = d.kpi;
+    const cards = document.querySelectorAll('.kpi-card');
+    cards[0].querySelector('.value').textContent = '¥' + kpi.today_sales.toLocaleString();
+    cards[0].querySelector('.change').textContent = '环比 ' + (kpi.sales_change >= 0 ? '+' : '') + kpi.sales_change + '%';
+    cards[0].querySelector('.change').className = 'change ' + (kpi.sales_change >= 0 ? 'up' : 'down');
+    cards[1].querySelector('.value').textContent = kpi.today_orders;
+    cards[1].querySelector('.change').textContent = '今日订单数';
+    cards[2].querySelector('.value').textContent = kpi.today_users;
+    cards[2].querySelector('.change').textContent = '今日购买用户';
+    cards[3].querySelector('.value').textContent = '¥' + kpi.avg_order;
+    cards[3].querySelector('.change').textContent = '平均客单价';
+    // Trend chart
+    renderLineChart('chart-trend', '近30天销售趋势',
+        d.trend.map(t => t.date),
+        [
+            { name: '销售额(元)', data: d.trend.map(t => t.sales) },
+            { name: '订单量', data: d.trend.map(t => t.orders), color: '#52c41a' },
+        ],
+        { legend: ['销售额', '订单量'] }
+    );
+    // Pie chart
+    renderPieChart('chart-pie', '品类销售占比', d.category, { radius: ['35%', '55%'] });
+});
+</script>
+{% endblock %}

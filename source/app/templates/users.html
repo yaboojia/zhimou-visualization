@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block content %}
+<h2 style="margin-bottom:20px;">用户行为分析</h2>
+
+<div class="chart-row equal">
+    <div class="chart-panel">
+        <h3>用户购买频次分布</h3>
+        <div class="chart-box" id="chart-freq"></div>
+    </div>
+    <div class="chart-panel">
+        <h3>用户价值分层 (RFM模型)</h3>
+        <div class="chart-box" id="chart-rfm"></div>
+    </div>
+</div>
+
+<div class="chart-row equal">
+    <div class="chart-panel">
+        <h3>新老用户销售占比</h3>
+        <div class="chart-box small" id="chart-type"></div>
+    </div>
+    <div class="chart-panel">
+        <h3>月度复购率趋势</h3>
+        <div class="chart-box small" id="chart-repurchase"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Purchase frequency histogram
+fetch('/api/users/frequency').then(r => r.json()).then(res => {
+    if (res.code !== 200) return;
+    renderHistogram('chart-freq', '用户购买频次分布', res.data);
+});
+// RFM scatter
+fetch('/api/users/rfm').then(r => r.json()).then(res => {
+    if (res.code !== 200) return;
+    renderScatterChart('chart-rfm', '用户价值分层(RFM)', res.data);
+});
+// User type pie
+fetch('/api/users/type_ratio').then(r => r.json()).then(res => {
+    if (res.code !== 200) return;
+    renderPieChart('chart-type', '新老用户销售占比', res.data, { radius: ['35%', '55%'] });
+});
+// Repurchase rate
+fetch('/api/users/repurchase?months=12').then(r => r.json()).then(res => {
+    if (res.code !== 200) return;
+    renderLineChart('chart-repurchase', '月度复购率(%)',
+        res.data.map(d => d.month.slice(0,7)),
+        [{ name: '复购率', data: res.data.map(d => d.rate), color: '#fa541c' }],
+        { area: true }
+    );
+});
+</script>
+{% endblock %}

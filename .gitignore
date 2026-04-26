@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Database
+*.db
+*.db-journal
+
+# Generated data (large CSV files)
+source/data/sample/
+
+# Generated output
+毕业论文_智眸系统.html
+毕业论文_智眸系统.docx
+毕业论文_智眸系统_v2.docx
+figures/
+/tmp/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block content %}
+<h2 style="margin-bottom:20px;">商品销售分析</h2>
+
+<div class="chart-row">
+    <div class="chart-panel">
+        <h3>商品销售额排行榜 TOP20</h3>
+        <div class="chart-box" id="chart-rank"></div>
+    </div>
+    <div class="chart-panel">
+        <h3>品类销售占比</h3>
+        <div class="chart-box small" id="chart-category-pie"></div>
+    </div>
+</div>
+
+<div class="chart-full">
+    <h3>商品销售趋势</h3>
+    <div class="filter-bar">
+        <label>选择商品：</label>
+        <select id="product-select" onchange="loadProductTrend()">
+            <option value="">-- 选择商品查看趋势 --</option>
+        </select>
+    </div>
+    <div class="chart-box large" id="chart-product-trend"></div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function loadRank() {
+    fetch('/api/products/rank?top=20').then(r => r.json()).then(res => {
+        if (res.code !== 200) return;
+        const d = res.data;
+        renderBarChart('chart-rank', '商品销售额排行榜',
+            d.map(p => p.name).reverse(),
+            [{ name: '销售额(元)', data: d.map(p => p.sales).reverse() }],
+            { horizontal: true, showLabel: true }
+        );
+    });
+}
+function loadProductTrend() {
+    const pid = document.getElementById('product-select').value;
+    if (!pid) return;
+    fetch('/api/products/trend/' + pid + '?months=12').then(r => r.json()).then(res => {
+        if (res.code !== 200) return;
+        renderLineChart('chart-product-trend', '近12个月销售趋势',
+            res.data.map(d => d.month),
+            [{ name: '销售额(元)', data: res.data.map(d => d.sales) }],
+            { area: true }
+        );
+    });
+}
+// Init
+loadRank();
+fetch('/api/products/category_pie').then(r => r.json()).then(res => {
+    if (res.code === 200) renderPieChart('chart-category-pie', '品类销售占比', res.data);
+});
+// Populate product dropdown (no dedicated API, use rank data)
+fetch('/api/products/rank?top=20').then(r => r.json()).then(res => {
+    if (res.code !== 200) return;
+    const sel = document.getElementById('product-select');
+    res.data.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p.id; opt.textContent = p.name;
+        sel.appendChild(opt);
+    });
+});
+</script>
+{% endblock %}
